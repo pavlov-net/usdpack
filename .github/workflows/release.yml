@@ -5,8 +5,7 @@ on:
     types: [published]
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 jobs:
   verify-version:
@@ -15,6 +14,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The tag can be edited in the release form, so check it against CMakeLists.txt before
       # building anything.
@@ -32,6 +33,11 @@ jobs:
     name: Build ${{ matrix.name }}
     needs: verify-version
     runs-on: ${{ matrix.os }}
+    # To attach the archives, and for the Azure login. Only the signing environment's subject can
+    # sign, so the OIDC token is no use to the Linux and macOS jobs.
+    permissions:
+      contents: write
+      id-token: write
     environment: ${{ matrix.environment }}
     strategy:
       fail-fast: false
@@ -49,6 +55,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Build and test
         uses: ./.github/actions/usdpack
