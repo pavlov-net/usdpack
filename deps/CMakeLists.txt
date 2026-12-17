@@ -20,8 +20,10 @@ set(common
 if(APPLE)
   list(APPEND common -DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET})
 endif()
+# A bare --parallel lets make start unlimited jobs, which runs out of processes or memory.
+cmake_host_system_information(RESULT cores QUERY NUMBER_OF_LOGICAL_CORES)
 set(build_and_install
-  BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --config Release --parallel
+  BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --config Release --parallel ${cores}
   INSTALL_COMMAND ${CMAKE_COMMAND} --install <BINARY_DIR> --config Release)
 
 # The oneTBB release that OpenUSD's own build_scripts/build_usd.py uses. Renovate leaves it to

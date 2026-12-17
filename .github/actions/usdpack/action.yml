@@ -23,6 +23,6 @@ runs:
       shell: bash
       run: |
         cmake -S . -B build/main
-        cmake --build build/main --config Release --parallel
+        cmake --build build/main --config Release --parallel 4
         ctest --test-dir build/main -C Release --output-on-failure
         cmake --install build/main --config Release --prefix dist
