@@ -6,8 +6,7 @@ on:
       - main
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 # One run at a time, so a queued run sees the previous run's version-bump commit.
 concurrency:
@@ -19,6 +18,11 @@ jobs:
     name: Release Drafter
     runs-on: ubuntu-latest
     environment: release-drafter
+    # To update the draft release and read the merged pull requests. The version bump is pushed
+    # with the app's token.
+    permissions:
+      contents: write
+      pull-requests: read
     steps:
       # The config comes from pavlov-net/.github.
       - uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
