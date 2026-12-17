@@ -1,0 +1,60 @@
+name: Release Drafter
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# One run at a time, so a queued run sees the previous run's version-bump commit.
+concurrency:
+  group: release-drafter
+  cancel-in-progress: false
+
+jobs:
+  release-drafter:
+    name: Release Drafter
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    environment: release-drafter
+    steps:
+      # The config comes from pavlov-net/.github.
+      - uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        id: drafter
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.ref }}
+
+      # The release workflow checks the tag against this version.
+      - name: Bump version
+        env:
+          VERSION: ${{ steps.drafter.outputs.resolved_version }}
+        run: |
+          sed -i -E "s/^(project\(usdpack VERSION )[0-9.]+/\1${VERSION}/" CMakeLists.txt
+          grep -q "^project(usdpack VERSION ${VERSION} " CMakeLists.txt
+
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_DRAFTER_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_DRAFTER_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Commit and push
+        env:
+          VERSION: ${{ steps.drafter.outputs.resolved_version }}
+          PUSH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          git add CMakeLists.txt
+          if ! git diff --cached --quiet; then
+            git -c user.name="pavlov-net-release-drafter[bot]" \
+                -c user.email="349057244+pavlov-net-release-drafter[bot]@users.noreply.github.com" \
+                commit -m "Bump version to $VERSION [skip ci]"
+            # The app token bypasses the default-branch ruleset; hand it to git only for this push.
+            git -c credential.helper= -c credential.https://github.com.helper= \
+                -c credential.helper='!f() { echo username=x-access-token; echo "password=$PUSH_TOKEN"; }; f' push
+          fi

@@ -1,0 +1,43 @@
+name: Build usdpack
+description: >-
+  Builds the pinned oneTBB and OpenUSD, or restores them from the cache, then builds and tests
+  usdpack and installs it into dist.
+
+runs:
+  using: composite
+  steps:
+    # Restore and save separately, so a failure later in the job still keeps an hour-long build.
+    - name: Restore OpenUSD
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: build/sdk
+        key: sdk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deps/CMakeLists.txt') }}
+
+    - name: Build OpenUSD
+      if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        cmake -S deps -B build/deps
+        cmake --build build/deps --config Release
+
+    - name: Save OpenUSD
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: build/sdk
+        key: ${{ steps.restore.outputs.cache-primary-key }}
+
+    - name: Build
+      shell: bash
+      run: |
+        cmake -S . -B build/main
+        cmake --build build/main --config Release --parallel
+
+    - name: Test
+      shell: bash
+      run: ctest --test-dir build/main -C Release --output-on-failure
+
+    - name: Install
+      shell: bash
+      run: cmake --install build/main --config Release --prefix dist

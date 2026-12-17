@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: blacksmith-4vcpu-windows-2025
+          - name: linux-x64
+            os: blacksmith-4vcpu-ubuntu-2404
+          - name: macos-arm64
+            os: blacksmith-6vcpu-macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build and test
+        uses: ./.github/actions/usdpack
+
+      # With the SDK out of the way, so that it only works if the folder has all it needs.
+      - name: Run the installed copy
+        shell: bash
+        run: |
+          mv build/sdk build/sdk-hidden
+          exe=dist/usdpack; [ -f dist/bin/usdpack ] && exe=dist/bin/usdpack
+          "$exe" -v
+          "$exe" tests/scene.usda -o build/smoke.usdc
+          mv build/sdk-hidden build/sdk

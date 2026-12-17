@@ -1,0 +1,30 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["custom.regex"],
+  "timezone": "America/Los_Angeles",
+  "schedule": ["* 0-8 * * *"],
+  "labels": ["dependencies"],
+  "commitMessagePrefix": "deps:",
+  "minimumReleaseAge": "2 days",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The pins of OpenUSD and meshoptimizer, each under a `# renovate:` comment",
+      "managerFilePatterns": ["/^CMakeLists\\.txt$/", "/^deps/CMakeLists\\.txt$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*(?:set\\(\\w+ |GIT_TAG v)(?<currentValue>[^\\s)]+)"
+      ],
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "versioningTemplate": "loose"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchDepNames": ["PixarAnimationStudios/OpenUSD"],
+      "prBodyNotes": [
+        "Set the oneTBB `GIT_TAG` in `deps/CMakeLists.txt` to the version this release's `build_scripts/build_usd.py` uses, if it changed.",
+        "If the `cli` test fails on the `.usdc` version, check that `orr_cook` opens files of the new version before changing `tests/cli.cmake`."
+      ]
+    }
+  ]
+}
