@@ -1,0 +1,28 @@
+name: Build usdpack
+description: Builds OpenUSD (cached), then builds, tests and installs usdpack into dist.
+
+runs:
+  using: composite
+  steps:
+    # OpenUSD takes about an hour to build, so keep it until deps/CMakeLists.txt changes.
+    - name: Cache OpenUSD
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: build/sdk
+        key: sdk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deps/CMakeLists.txt') }}
+
+    - name: Build OpenUSD
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        cmake -S deps -B build/deps
+        cmake --build build/deps --config Release
+
+    - name: Build, test and install
+      shell: bash
+      run: |
+        cmake -S . -B build/main
+        cmake --build build/main --config Release --parallel
+        ctest --test-dir build/main -C Release --output-on-failure
+        cmake --install build/main --config Release --prefix dist

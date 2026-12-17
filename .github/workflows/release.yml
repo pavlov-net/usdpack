@@ -1,0 +1,102 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  verify-version:
+    name: Verify tag matches project version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The tag can be edited in the release form, so check it against CMakeLists.txt before
+      # building anything.
+      - name: Compare tag to project version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(sed -nE 's/^project\(usdpack VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          if [ "$version" != "${TAG#v}" ]; then
+            echo "::error::Release tag ${TAG} does not match CMakeLists.txt version ${version}"
+            exit 1
+          fi
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: verify-version
+    runs-on: ${{ matrix.os }}
+    environment: ${{ matrix.environment }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-2025
+            environment: signing
+          - name: linux-x64
+            os: ubuntu-24.04
+            environment: ''
+          - name: macos-arm64
+            os: xcode-27
+            environment: ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build and test
+        uses: ./.github/actions/usdpack
+
+      - name: Azure login (OIDC)
+        if: runner.os == 'Windows'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      # The executable and the DLLs built from source. The Visual C++ runtime is signed already.
+      - name: Sign (Windows)
+        if: runner.os == 'Windows'
+        uses: Azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: |
+            ${{ github.workspace }}\dist\usdpack.exe
+            ${{ github.workspace }}\dist\usd_ms.dll
+            ${{ github.workspace }}\dist\tbb12.dll
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          ARCHIVE: usdpack-${{ matrix.name }}.zip
+        run: |
+          Rename-Item dist usdpack
+          Compress-Archive -Path usdpack -DestinationPath $env:ARCHIVE
+          (Get-FileHash -Algorithm SHA256 $env:ARCHIVE).Hash.ToLower() + "  $env:ARCHIVE" |
+            Out-File -Encoding ascii "$env:ARCHIVE.sha256"
+
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
+        env:
+          ARCHIVE: usdpack-${{ matrix.name }}.tar.gz
+        run: |
+          mv dist usdpack
+          tar czf "$ARCHIVE" usdpack
+          shasum -a 256 "$ARCHIVE" > "$ARCHIVE.sha256"
+
+      - name: Upload release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "${TAG}" usdpack-${{ matrix.name }}.* --clobber
