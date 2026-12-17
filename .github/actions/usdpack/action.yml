@@ -6,13 +6,26 @@ description: >-
 runs:
   using: composite
   steps:
+    # Binaries for macOS 13 and later, not just the runner's version. ExternalProject passes the
+    # variable on to OpenUSD.
+    - name: Set the macOS deployment target
+      if: runner.os == 'macOS'
+      shell: bash
+      run: echo "MACOSX_DEPLOYMENT_TARGET=13.0" >> "$GITHUB_ENV"
+
+    # The cache key names the runner image, so a new image or target rebuilds OpenUSD.
+    - name: Describe the runner
+      id: runner
+      shell: bash
+      run: echo "image=${ImageOS:-unknown}-${{ runner.arch }}-${MACOSX_DEPLOYMENT_TARGET:-default}" >> "$GITHUB_OUTPUT"
+
     # Restore and save separately, so a failure later in the job still keeps an hour-long build.
     - name: Restore OpenUSD
       id: restore
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: build/sdk
-        key: sdk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deps/CMakeLists.txt') }}
+        key: sdk-${{ steps.runner.outputs.image }}-${{ hashFiles('deps/CMakeLists.txt') }}
 
     - name: Build OpenUSD
       if: steps.restore.outputs.cache-hit != 'true'
