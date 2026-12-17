@@ -73,3 +73,7 @@ cmake --install build/main --config Release --prefix dist
 ```
 
 Renovate proposes OpenUSD and meshoptimizer updates and Dependabot updates the GitHub Actions. Release Drafter keeps a draft of the next release and sets `VERSION` in `CMakeLists.txt` to match. Publishing the draft builds, signs and attaches the archives.
+
+## License
+
+usdpack is MIT licensed; see [LICENSE](LICENSE). Its releases include OpenUSD (Tomorrow Open Source Technology License 1.0, based on Apache 2.0), oneTBB (Apache 2.0) and meshoptimizer (MIT), whose licenses are in each release's `licenses` folder.

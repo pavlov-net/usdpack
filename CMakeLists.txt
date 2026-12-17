@@ -62,6 +62,7 @@ endif()
 set(usd_resources $<TARGET_FILE_DIR:${usd_library}>/usd)
 install(DIRECTORY ${PXR_CMAKE_DIR}/licenses/ DESTINATION licenses OPTIONAL)
 install(FILES ${meshoptimizer_SOURCE_DIR}/LICENSE.md DESTINATION licenses/meshoptimizer)
+install(FILES LICENSE DESTINATION licenses/usdpack)
 if(WIN32)
   add_custom_command(TARGET usdpack POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
