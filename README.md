@@ -41,7 +41,7 @@ Asset paths keep their text. If you write to another folder, relative texture pa
 
 ## Download
 
-Each [release](https://github.com/pavlov-net/usdpack/releases) has a folder to unpack anywhere: `usdpack-windows-x64.zip`, `usdpack-linux-x64.tar.gz` and `usdpack-macos-arm64.tar.gz`, each with a `.sha256`. The Windows binaries are signed. The macOS ones are not, so a copy downloaded with a browser needs `xattr -dr com.apple.quarantine usdpack` first. The licenses of OpenUSD, oneTBB and meshoptimizer are in `licenses`.
+Each [release](https://github.com/pavlov-net/usdpack/releases) has a folder for Windows x64, Linux x64 and macOS arm64 that you can unpack anywhere.
 
 ## Options
 
@@ -72,7 +72,7 @@ This puts a self-contained folder into `dist` that you can copy anywhere:
 cmake --install build/main --config Release --prefix dist
 ```
 
-Renovate proposes OpenUSD and meshoptimizer updates and Dependabot updates the GitHub Actions. Release Drafter keeps a draft of the next release and sets `VERSION` in `CMakeLists.txt` to match. Publishing the draft builds, signs and attaches the archives.
+Renovate proposes OpenUSD and meshoptimizer updates and Dependabot updates the GitHub Actions. Release Drafter keeps a draft of the next release and sets `VERSION` in `CMakeLists.txt` to match. Publishing the draft builds and attaches the archives.
 
 ## License
 
