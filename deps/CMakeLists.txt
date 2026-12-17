@@ -3,6 +3,7 @@
 #   cmake -S deps -B build/deps
 #   cmake --build build/deps --config Release
 cmake_minimum_required(VERSION 3.26)
+set(CMAKE_OSX_DEPLOYMENT_TARGET 13.0 CACHE STRING "The oldest macOS to run on")
 project(usdpack_deps LANGUAGES C CXX)
 
 include(ExternalProject)
@@ -16,6 +17,9 @@ set(common
   -DCMAKE_INSTALL_PREFIX=${sdk}
   -DCMAKE_PREFIX_PATH=${sdk}
   -DCMAKE_BUILD_TYPE=Release)
+if(APPLE)
+  list(APPEND common -DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET})
+endif()
 set(build_and_install
   BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --config Release --parallel
   INSTALL_COMMAND ${CMAKE_COMMAND} --install <BINARY_DIR> --config Release)
